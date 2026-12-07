@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de títulos de producto</title>
+<style>
+:root{--verde:#3B4A16;--verde2:#5B7F1E;--claro:#EEF5E1;--borde:#D9DED0;--texto:#1F2418;--muted:#5F6656;--rojo:#9B2C22;--rojoclaro:#FBEAE8;--ambar:#8A5A00;--ambarclaro:#FFF4DC;--azul:#1F4E79;--azulclaro:#E8F0F8;--gris:#F4F5F2}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--texto);background:#fff;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:24px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.idioma{display:flex;border:1px solid var(--borde);border-radius:8px;overflow:hidden}
+.idioma button{border:0;background:#fff;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.idioma button[aria-pressed="true"]{background:var(--verde);color:#fff}
+.card{border:1px solid var(--borde);border-radius:12px;padding:18px;margin-bottom:16px;background:#fff}
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+textarea,input[type=text]{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px;color:var(--texto)}
+textarea{min-height:64px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--verde2);border-color:var(--verde2)}
+.fila{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.excede{color:var(--rojo);font-weight:600}
+.buscador{position:relative;margin-top:16px}
+.opciones{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--borde);border-radius:8px;max-height:300px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.opcion{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--gris)}
+.opcion:last-child{border-bottom:0}
+.opcion:hover,.opcion[aria-selected="true"]{background:var(--claro)}
+.opcion b{font-weight:600}
+.opcion small{display:block;color:var(--muted);font-size:12px}
+.elegida{margin-top:8px;font-size:13px;color:var(--muted)}
+.elegida b{color:var(--texto)}
+.acciones{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button.prim{background:var(--verde);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer}
+button.prim:hover{background:#2E3A11}
+button.sec{background:#fff;color:var(--verde);border:1px solid var(--verde);border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer}
+.error{color:var(--rojo);font-size:13px;margin-top:8px;min-height:1em}
+.resumen{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center}
+@media (max-width:640px){.resumen{grid-template-columns:1fr}}
+.nota{text-align:center;border-radius:12px;padding:16px;background:var(--claro)}
+.nota .n{font-size:56px;font-weight:700;line-height:1;color:var(--verde)}
+.nota .de{font-size:14px;color:var(--muted)}
+.nota .banda{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.b-alta{background:#DCEFC4;color:#2E4A0C}.b-media{background:var(--ambarclaro);color:var(--ambar)}.b-baja{background:var(--rojoclaro);color:var(--rojo)}
+.tras{font-size:13px;color:var(--muted);margin-top:8px}
+.barra{margin-bottom:10px}
+.barra .et{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.barra .fondo{height:10px;background:var(--gris);border-radius:5px;overflow:hidden}
+.barra .lleno{height:100%;background:var(--verde2)}
+.alerta{border:1px solid #E8B4AE;background:var(--rojoclaro);color:var(--rojo);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.alerta .es{color:#6E211A;font-size:13px;margin-top:4px}
+h2{font-size:17px;font-weight:600;margin:0 0 12px}
+.prob{display:grid;grid-template-columns:88px 1fr 64px;gap:12px;padding:12px 0;border-top:1px solid var(--gris);align-items:start}
+.prob:first-of-type{border-top:0}
+.tipo{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;text-align:center;white-space:nowrap}
+.t-defect{background:var(--rojoclaro);color:var(--rojo)}.t-missing{background:var(--ambarclaro);color:var(--ambar)}.t-improvement{background:var(--azulclaro);color:var(--azul)}.t-advisory{background:var(--gris);color:var(--muted)}
+.msg .en{font-size:15px}
+.msg .es{font-size:13px;color:var(--muted);margin-top:3px}
+.pts{text-align:right;font-weight:700;color:var(--verde);font-size:15px}
+.pts small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.ok{color:var(--verde2);font-size:14px}
+.cumple{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--borde);color:var(--muted)}
+.chip.si{background:var(--claro);border-color:#C9DDA8;color:#2E4A0C}
+.chip.no{background:#fff;border-style:dashed}
+details{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--verde);font-weight:600}
+details p,details li{margin:6px 0}
+.oculto{display:none}
+select{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px;color:var(--texto);background:#fff}
+select:focus{outline:2px solid var(--verde2);border-color:var(--verde2)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media (max-width:640px){.dos{grid-template-columns:1fr}}
+.ayuda{font-size:12px;color:var(--muted);margin-top:4px}
+.ejemplos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ej{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer;border:1px solid var(--borde);background:#fff;color:var(--texto)}
+.ej:hover{border-color:var(--verde2)}
+.ej.mal{border-left:4px solid #D98C84}.ej.bien{border-left:4px solid #8DB927}
+.ej-leyenda{font-size:12px;color:var(--muted);margin-top:8px}
+footer{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1 data-t="titulo"></h1>
+    <p class="sub" data-t="subtitulo"></p>
+  </div>
+  <div class="idioma" role="group" aria-label="Idioma / Language">
+    <button type="button" data-lang="es" aria-pressed="true">Español</button>
+    <button type="button" data-lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<section class="card" aria-labelledby="lbl-titulo">
+  <label class="l" id="lbl-titulo" for="titulo" data-t="lbl_titulo"></label>
+  <textarea id="titulo" spellcheck="false" maxlength="300"></textarea>
+  <div class="fila"><span data-t="ayuda_titulo"></span><span id="contador"></span></div>
+  <div class="dos">
+    <div>
+      <label class="l" for="vertical" data-t="lbl_vertical"></label>
+      <select id="vertical"></select>
+      <div class="ayuda" data-t="ayuda_vertical"></div>
+    </div>
+    <div>
+      <label class="l" for="producto" data-t="lbl_producto"></label>
+      <input type="text" id="producto" autocomplete="off" spellcheck="false" maxlength="80">
+      <div class="ayuda" data-t="ayuda_producto"></div>
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="button" class="prim" id="evaluar" data-t="btn_evaluar"></button>
+    <button type="button" class="sec" id="limpiar" data-t="btn_limpiar"></button>
+  </div>
+  <div class="error" id="error" role="alert"></div>
+</section>
+
+<section class="card" aria-labelledby="lbl-ejemplos">
+  <h2 id="lbl-ejemplos" data-t="h_ejemplos"></h2>
+  <div class="sub" data-t="ayuda_ejemplos"></div>
+  <div class="ejemplos" id="ejemplos"></div>
+  <div class="ej-leyenda" data-t="leyenda_ejemplos"></div>
+</section>
+
+<section class="card oculto" id="resultado" aria-live="polite">
+  <div class="resumen">
+    <div class="nota">
+      <div class="n" id="r-nota"></div>
+      <div class="de" data-t="de_100"></div>
+      <div class="banda" id="r-banda"></div>
+      <div class="tras" id="r-tras"></div>
+    </div>
+    <div id="r-barras"></div>
+  </div>
+</section>
+
+<section class="card oculto" id="diagnostico">
+  <h2 data-t="h_accionables"></h2>
+  <div id="r-alerta"></div>
+  <div id="r-problemas"></div>
+  <h2 style="margin-top:18px" data-t="h_cumple"></h2>
+  <div class="cumple" id="r-cumple"></div>
+</section>
+
+<section class="card">
+  <details>
+    <summary data-t="como_funciona"></summary>
+    <div id="metodo"></div>
+  </details>
+</section>
+<footer data-t="pie"></footer>
+</div>
+
+<script>/*
+ * Motor de puntuacion y diagnostico de titulos (version final de las reglas, v2).
+ * Traduccion a JavaScript de extraer_variables.py, puntuar_titulos.py --pesos y diagnosticar_titulos.py --pesos.
+ * La paridad con Python se comprueba con probar_motor.js sobre los 7,776 titulos del conjunto de datos.
+ * Uso: const m = MotorTitulos.crear(datos); m.evaluar(titulo, categoria)  ->  {puntuacion, componentes, problemas, ...}
+ *   datos: contenido de datos.json (pesos, aplicabilidad, combinaciones); categoria: {nombre, ruta, dominio, vertical}
+ */
+(function (raiz) {
+  'use strict';
+  const W_ = '[\\p{L}\\p{N}_]';                 // caracter de palabra de Python (re con str)
+  const IZQ = '(?<!' + W_ + ')', DER = '(?!' + W_ + ')';
+  const D = '\\p{Nd}';
+  const rx = (s, f) => new RegExp(s, (f || '') + 'u');
+
+  // ------------------------------------------------------------ lexicos (extraer_variables.py, version 2)
+  const PROMO = ['free shipping', 'hot sale', 'best seller', 'bestseller', 'sale', 'discount', 'cheap', 'clearance', 'promotion',
+    'on sale', 'limited time', 'dropshipping'];
+  const SELF = ['premium', 'high quality', 'top quality', 'original', 'authentic', 'genuine', 'best', 'perfect', 'superior', 'excellent',
+    'professional', 'luxury', 'quality'];
+  const EMO = ['beautiful', 'elegant', 'lovely', 'cute', 'gorgeous', 'stylish', 'amazing', 'pretty', 'charming', 'fashionable', 'sexy',
+    'comfortable', 'cozy', 'exquisite', 'fantastic'];
+  const TEMP = ['new', 'trend', 'trendy', 'season', 'summer', 'winter', 'spring', 'autumn', 'fall', '2022', '2023', '2024', '2025',
+    '2026', 'fashion', 'latest', 'modern', 'popular'];
+  const OBVIO = ['basic', 'simple', 'solid color', 'single color'];
+  const MATER = ['cotton', 'leather', 'silicone', 'stainless steel', 'steel', 'plastic', 'wood', 'wooden', 'nylon', 'polyester', 'metal',
+    'glass', 'ceramic', 'silk', 'wool', 'linen', 'denim', 'rubber', 'aluminum', 'aluminium', 'copper', 'bamboo', 'velvet', 'acrylic',
+    'abs', 'pu', 'alloy', 'resin', 'foam', 'paper', 'fabric'];
+  const GENDER = ['men', 'mens', "men's", 'man', 'male', 'women', 'womens', "women's", 'woman', 'female', 'ladies', 'lady', 'girl',
+    'girls', 'boy', 'boys', 'kids', 'kid', 'children', 'unisex', 'baby'];
+  const COLOR = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'orange', 'gray', 'grey', 'brown', 'beige', 'gold',
+    'silver', 'khaki', 'navy', 'transparent'];
+  const UNIT = rx(IZQ + D + '+(?:\\.' + D + '+)?\\s?(?:cm|mm|m|ml|l|kg|g|mg|oz|lb|inch|in|ft|w|v|mah|gb|tb|mp|hz|pcs|pc|pack|set|piece|pieces|x)' + DER);
+  const QTY = rx(IZQ + D + '+\\s?(?:pcs|pc|pack|set|piece|pieces)' + DER + '|' + IZQ + '(?:set|pack|kit|lot)\\s+of\\s+' + D + '+' + DER +
+    '|' + IZQ + D + 'x' + DER + '|' + IZQ + 'x' + D + '+' + DER);
+  const MODELO_NO = rx('^' + D + '+(?:\\.' + D + '+)?(?:cm|mm|m|ml|l|kg|g|mg|oz|lb|inch|in|ft|w|v|mah|gb|tb|mp|hz|pcs|pc|pack|set|piece|pieces|x|h|pin|pins|st|nd|rd|th|k|d)$');
+  const SPECIAL = new Set('!$#*~^_{}<>?|\\/@%&+=`[]');
+  const SEPAR = new Set(',;|/-');
+  const STOPW = new Set(['for', 'the', 'and', 'with', 'of', 'a', 'an', 'to', 'in', 'on', 'by', 'or']);
+  // puntuar_titulos.py
+  const G = 'men|mens|women|womens|woman|man|male|female|ladies|lady|girls?|boys?|kids?|children|unisex|baby|babies|adults?|teens?|toddlers?';
+  const USO = rx(IZQ + '(?:for|compatible with|fits?)\\s+(?!(?:' + G + ')' + DER + ')[a-z0-9]');
+  const STOP = new Set(['and', 'for', 'with', 'of', 'the', 'other', 'others', 'accessories', 'accessory', 'parts', 'part', 'sets', 'set',
+    'kits', 'kit', 'supplies', 'supply', 'tools', 'tool', 'equipment', 'products', 'product', 'vehicle', 'vehicles', 'replacements',
+    'replacement', 'care', 'personal', 'home', 'general', 'level', 'items', 'item']);
+  const SIGLAS = new Set(['USB', 'LED', 'LCD', 'HD', 'TV', 'PC', 'UV', 'GPS', 'DIY', 'HDMI', 'RGB', 'AC', 'DC', 'SD', 'PVC', 'ABS', 'PU',
+    'EVA', 'LG', 'XL', 'XXL', 'XS', 'DJ', 'DVD', 'CD', 'RC', 'IP', 'BT', 'OTG', 'AI', 'NFC', 'SUV', 'ATV', 'UTV']);
+  const LIM = 59, TOPE = 3;
+  const DESC = ['genero', 'material', 'color', 'medida', 'cantidad', 'uso', 'modelo'];
+
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const cacheLex = new Map();
+  function encontrados(t, palabras) {
+    t = t.toLowerCase();
+    return palabras.filter(w => {
+      let r = cacheLex.get(w);
+      if (!r) { r = new RegExp('(?<![a-z0-9])' + esc(w) + '(?![a-z0-9])'); cacheLex.set(w, r); }
+      return r.test(t);
+    });
+  }
+  const tokens = s => s.match(/[A-Za-z0-9']+/g) || [];
+  const largo = s => Array.from(s).length;
+  const esDigito = s => /^\p{Nd}+$/u.test(s);
+
+  function sinEspecialesLegitimos(t) {
+    t = t.replace(/(?<=\p{Nd})%/gu, '');
+    return t.replace(/(?<=[A-Za-z0-9])\s*[&/+]\s*(?=[A-Za-z0-9])/g, ' ');
+  }
+  const sinGuionInterno = t => t.replace(/(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])/g, '');
+
+  function lema(w) {
+    w = w.toLowerCase();
+    if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+    if (w.length > 4 && ['sses', 'xes', 'ches', 'shes', 'zes'].some(s => w.endsWith(s))) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+    return w;
+  }
+  function tieneProducto(ref, titulo) {
+    const r = new Set((ref.match(/[A-Za-z]+/g) || []).filter(x => !STOP.has(x.toLowerCase()) && x.length > 2).map(lema));
+    const t = new Set((titulo.match(/[A-Za-z]+/g) || []).map(lema));
+    for (const a of r) if (t.has(a)) return 1;
+    for (const a of r) for (const b of t) if (a.length >= 4 && b.length >= 4 && (b.includes(a) || a.includes(b))) return 1;
+    return 0;
+  }
+  function repetidas(titulo) {
+    const toks = tokens(titulo).map(x => x.toLowerCase()).filter(x => !STOPW.has(x) && !esDigito(x));
+    const c = new Map(); toks.forEach(x => c.set(x, (c.get(x) || 0) + 1));
+    return [...c.entries()].filter(e => e[1] > 1).sort((a, b) => b[1] - a[1]);   // orden estable: primera aparicion
+  }
+
+  // ------------------------------------------------------------ variables de un titulo
+  function variables(titulo, cat) {
+    const t = titulo.toLowerCase(), toks = tokens(titulo);
+    const low = toks.map(x => x.toLowerCase()).filter(x => !STOPW.has(x) && !esDigito(x));
+    let ref = String(cat.dominio || '') + ' ' + String(cat.nombre || '');
+    const ruta = String(cat.ruta || '');
+    if ((ruta.match(/>/g) || []).length >= 2) { const p = ruta.split('>'); ref += ' ' + p[p.length - 2]; } else ref += ' ';
+    return {
+      n_chars: largo(titulo),
+      inc: {
+        separadores: [...sinGuionInterno(titulo)].some(c => SEPAR.has(c)) ? 1 : 0,
+        repeticion: low.length - new Set(low).size > 0 ? 1 : 0,
+        longitud: largo(titulo) >= LIM ? 1 : 0,
+        especiales: [...sinEspecialesLegitimos(titulo)].some(c => SPECIAL.has(c)) ? 1 : 0,
+        mayusculas: (titulo.match(/[A-Za-z]+/g) || []).some(w => w.length > 1 && /^[A-Z]+$/.test(w) && !SIGLAS.has(w)) ? 1 : 0,
+        promocional: encontrados(t, PROMO).length > 0 ? 1 : 0,
+        autoproclamado: encontrados(t, SELF).length > 0 ? 1 : 0,
+        temporalidad: encontrados(t, TEMP).length > 0 ? 1 : 0,
+        emocional: encontrados(t, EMO).length > 0 ? 1 : 0,
+        obvio: encontrados(t, OBVIO).length > 0 ? 1 : 0,
+      },
+      tiene: {
+        producto: tieneProducto(ref, titulo),
+        genero: encontrados(t, GENDER).length > 0 ? 1 : 0,
+        material: encontrados(t, MATER).length > 0 ? 1 : 0,
+        color: encontrados(t, COLOR).length > 0 ? 1 : 0,
+        medida: UNIT.test(t) ? 1 : 0,
+        cantidad: QTY.test(t) ? 1 : 0,
+        uso: USO.test(t) ? 1 : 0,
+        modelo: toks.some(x => /[A-Za-z]/.test(x) && /\d/.test(x) && x.length >= 3 && !MODELO_NO.test(x.toLowerCase())) ? 1 : 0,
+      },
+    };
+  }
+
+  // ------------------------------------------------------------ mensajes (ingles, como el sistema, y espanol)
+  const DESC_EN = { genero: 'target audience (men, women, kids)', material: 'material', color: 'color', medida: 'size or measurement',
+    cantidad: 'quantity per pack', uso: 'use or compatibility', modelo: 'model number' };
+  const DESC_ES = { genero: 'público (hombre, mujer, niños)', material: 'material', color: 'color', medida: 'medida o tamaño',
+    cantidad: 'cantidad por paquete', uso: 'uso o compatibilidad', modelo: 'número de modelo' };
+  const ELEM_EN = { repeticion: 'repeated words', longitud: 'excessive length', especiales: 'special characters', separadores: 'separators',
+    promocional: 'promotional terms', autoproclamado: 'self-praising terms', temporalidad: 'vague time references',
+    emocional: 'subjective terms', obvio: 'obvious descriptors', producto: 'no product type', descriptores: 'no key attributes' };
+  const ELEM_ES = { repeticion: 'palabras repetidas', longitud: 'longitud excesiva', especiales: 'caracteres especiales',
+    separadores: 'separadores', promocional: 'términos promocionales', autoproclamado: 'términos de autoelogio',
+    temporalidad: 'referencias vagas al tiempo', emocional: 'términos subjetivos', obvio: 'descriptores obvios',
+    producto: 'tipo de producto ausente', descriptores: 'ningún atributo clave' };
+  const lista = (xs, y) => { xs = xs.map(x => "'" + x + "'"); return xs.length === 1 ? xs[0] : xs.slice(0, -1).join(', ') + ' ' + y + ' ' + xs[xs.length - 1]; };
+  const f0 = x => (Math.round(x)).toFixed(0);
+
+  function crear(datos) {
+    const W = Object.assign({}, datos.pesos);
+    const P_PROD = W.producto, P_GEN_F = W.genero_fashion, P_DESC = W.descriptores;
+    const REGLAS = ['separadores', 'repeticion', 'longitud', 'especiales', 'mayusculas', 'promocional', 'autoproclamado', 'temporalidad', 'emocional', 'obvio'];
+    const FORMATO = ['separadores', 'repeticion', 'longitud', 'especiales', 'mayusculas'];
+    const CONTENIDO = ['promocional', 'autoproclamado', 'temporalidad', 'emocional', 'obvio'];
+    const ELEM = {}; REGLAS.forEach(k => { ELEM['incumple_' + k] = k; }); ELEM.sin_producto = 'producto'; ELEM.sin_descriptores = 'descriptores';
+    const suma = ks => ks.reduce((s, k) => s + W[k], 0);
+
+    function evaluar(titulo, cat) {
+      titulo = String(titulo);
+      const v = variables(titulo, cat);
+      const vert = String(cat.vertical || '').toUpperCase(), fashion = vert === 'FASHION';
+      const apl = datos.aplicabilidad[cat.vertical] || datos.aplicabilidad[vert] || {};
+      const aplic = DESC.filter(k => apl[k] === 1 && !(fashion && k === 'genero'));
+      const n = aplic.length, presentes = aplic.filter(k => v.tiene[k]), k = presentes.length;
+      const pts = {
+        formato: suma(FORMATO) - FORMATO.reduce((s, r) => s + W[r] * v.inc[r], 0),
+        contenido: suma(CONTENIDO) - CONTENIDO.reduce((s, r) => s + W[r] * v.inc[r], 0),
+        estructura: fashion ? P_PROD * v.tiene.producto + P_GEN_F * v.tiene.genero : P_PROD * v.tiene.producto,
+        descriptores: n > 0 ? P_DESC * Math.min(k, TOPE) / Math.min(n, TOPE) : 0,
+      };
+      const max = { formato: suma(FORMATO), contenido: suma(CONTENIDO), estructura: fashion ? P_PROD + P_GEN_F : P_PROD, descriptores: n > 0 ? P_DESC : 0 };
+      const maximo = max.formato + max.contenido + max.estructura + max.descriptores;
+      const puntuacion = 100 * (pts.formato + pts.contenido + pts.estructura + pts.descriptores) / maximo;
+      const e = 100 / maximo;
+      const probs = [];
+      const add = (codigo, tipo, puntos, en, es) => probs.push({ codigo, tipo, puntos, en, es });
+
+      if (v.inc.repeticion) {
+        const rep = repetidas(titulo);
+        add('repeticion', 'defect', W.repeticion * e, 'Remove repeated words: ' + rep.map(r => "'" + r[0] + "' (" + r[1] + ' times)').join(', ') + '.',
+          'Elimine las palabras repetidas: ' + rep.map(r => '«' + r[0] + '» (' + r[1] + ' veces)').join(', ') + '.');
+      }
+      const LEX = { emocional: EMO, autoproclamado: SELF, temporalidad: TEMP, promocional: PROMO, obvio: OBVIO };
+      for (const c of ['emocional', 'autoproclamado', 'temporalidad', 'promocional', 'obvio']) {
+        if (!v.inc[c]) continue;
+        const f = encontrados(titulo, LEX[c]), ten = lista(f, 'and'), tes = lista(f, 'y').replace(/'([^']*)'/g, '«$1»');
+        const M = {
+          emocional: ['Remove subjective or emotional terms (' + ten + '); describe the product with facts instead.', 'Elimine los términos subjetivos o emocionales (' + tes + '); describa el producto con hechos.'],
+          autoproclamado: ['Remove self-praising terms (' + ten + '); buyers cannot verify them.', 'Elimine los términos de autoelogio (' + tes + '); el comprador no puede verificarlos.'],
+          temporalidad: ['Remove vague time or trend references (' + ten + '); they become outdated.', 'Elimine las referencias vagas al tiempo o a la tendencia (' + tes + '); pierden vigencia.'],
+          promocional: ['Remove promotional terms (' + ten + '); offers belong in the price, not the title.', 'Elimine los términos promocionales (' + tes + '); las ofertas van en el precio, no en el título.'],
+          obvio: ['Remove obvious descriptors (' + ten + '); they add no information.', 'Elimine los descriptores obvios (' + tes + '); no aportan información.'],
+        }[c];
+        add(c, 'defect', W[c] * e, M[0], M[1]);
+      }
+      if (v.inc.especiales) {
+        const ch = [...new Set([...sinEspecialesLegitimos(titulo)].filter(c => SPECIAL.has(c)))].sort().join(' ');
+        add('especiales', 'defect', W.especiales * e, 'Remove special characters: ' + ch, 'Elimine los caracteres especiales: ' + ch);
+      }
+      if (v.inc.longitud) {
+        add('longitud', 'defect', W.longitud * e,
+          'Shorten the title to fewer than ' + LIM + ' characters (currently ' + v.n_chars + '); longer titles may be cut off.',
+          'Acorte el título a menos de ' + LIM + ' caracteres (ahora tiene ' + v.n_chars + '); los títulos más largos pueden cortarse.');
+      }
+      if (!v.tiene.producto) {
+        const ref = cat.nombre ? String(cat.nombre) : String(cat.dominio || '').replace(/_/g, ' ').toLowerCase();
+        add('producto', 'missing', P_PROD * e, "The product type was not recognized: use the common name of the product (listing category: '" + ref + "').",
+          'No se reconoció el tipo de producto: use el nombre común del producto (categoría: «' + ref + '»).');
+      }
+      if (fashion && !v.tiene.genero) {
+        add('genero', 'missing', P_GEN_F * e, 'State who the product is for (men, women, kids or unisex).',
+          'Indique a quién se dirige el producto (hombre, mujer, niños o unisex).');
+      }
+      if (n && k < Math.min(TOPE, n)) {
+        const falta = aplic.filter(x => !presentes.includes(x));
+        const unidad = P_DESC / Math.min(TOPE, n) * e, faltan = Math.min(TOPE, n) - k;
+        const fen = falta.map(x => DESC_EN[x]).join(', '), fes = falta.map(x => DESC_ES[x]).join(', ');
+        if (k === 0) add('descriptores', 'missing', unidad,
+          'Key information is missing: add the attributes buyers look for in this category, such as ' + fen + ' (about ' + f0(unidad) + ' points each, up to ' + faltan + ').',
+          'Falta información clave: añada los atributos que buscan los compradores en esta categoría, como ' + fes + ' (unos ' + f0(unidad) + ' puntos cada uno, hasta ' + faltan + ').');
+        else add('descriptores', 'improvement', unidad,
+          'To complete the title, add ' + (faltan === 1 ? 'one more attribute' : 'up to ' + faltan + ' more attributes') + ': ' + fen + ' (about ' + f0(unidad) + ' points each).',
+          'Para completar el título, añada ' + (faltan === 1 ? 'un atributo más' : 'hasta ' + faltan + ' atributos más') + ': ' + fes + ' (unos ' + f0(unidad) + ' puntos cada uno).');
+      }
+      if (v.inc.separadores) {
+        const sp = [...new Set([...sinGuionInterno(titulo)].filter(c => SEPAR.has(c)))].sort().join(' ');
+        if (W.separadores > 0) add('separadores', 'defect', W.separadores * e, 'Replace separators (' + sp + ') with spaces.', 'Reemplace los separadores (' + sp + ') por espacios.');
+        else add('separadores', 'advisory', 0, 'Advisory: replace separators (' + sp + ') with spaces where possible; this does not change the score.',
+          'Aviso: reemplace los separadores (' + sp + ') por espacios cuando sea posible; esto no cambia la puntuación.');
+      }
+      if (v.inc.mayusculas) add('mayusculas', 'advisory', 0, 'Advisory: avoid writing whole words in capital letters.', 'Aviso: evite escribir palabras completas en mayúsculas.');
+      for (const p of probs) {
+        if (p.tipo === 'defect' && (W[p.codigo] === undefined ? 1 : W[p.codigo]) === 0) {
+          p.tipo = 'advisory'; p.puntos = 0;
+          p.en = 'Advisory: ' + p.en[0].toLowerCase() + p.en.slice(1) + ' This does not change the score.';
+          p.es = 'Aviso: ' + p.es[0].toLowerCase() + p.es.slice(1) + ' Esto no cambia la puntuación.';
+        }
+      }
+      // combinacion de defectos con mayor lift
+      const codigos = new Set(probs.map(p => p.codigo));
+      if (!v.tiene.producto) codigos.add('producto');
+      if (pts.descriptores === 0) codigos.add('sin_desc');
+      let alerta = null, combo = new Set();
+      for (const c of datos.combinaciones) {
+        const cods = c.elementos.map(x => ELEM[x]);
+        if (cods.every(x => x !== 'descriptores' ? codigos.has(x) : codigos.has('sin_desc'))) {
+          combo = new Set(cods);
+          alerta = {
+            en: 'Priority: this title combines ' + cods.map(x => ELEM_EN[x]).join(' and ') + '; titles with this combination are ' + c.lift.toFixed(1) + ' times more likely than average to be rated low quality.',
+            es: 'Prioridad: este título combina ' + cods.map(x => ELEM_ES[x]).join(' y ') + '; los títulos con esta combinación tienen ' + c.lift.toFixed(1).replace('.', '.') + ' veces más probabilidad que el promedio de recibir una calificación baja.',
+            lift: c.lift, codigos: cods };
+          break;
+        }
+      }
+      const orden = { defect: 0, missing: 1, improvement: 2, advisory: 3 };
+      const r6 = x => Math.round(x * 1e6) / 1e6;
+      probs.forEach((p, i) => { p.i = i; p.en_combinacion = combo.has(p.codigo); });
+      probs.sort((a, b) => (r6(b.puntos) - r6(a.puntos)) || ((!a.en_combinacion) - (!b.en_combinacion)) || (orden[a.tipo] - orden[b.tipo]) || (a.i - b.i));
+      const top = probs.length && probs[0].puntos > 0 ? probs[0] : null;
+      return {
+        puntuacion, puntuacion_tras_principal: Math.min(100, puntuacion + (top ? top.puntos : 0)),
+        componentes: pts, maximos: max, maximo, vertical: cat.vertical, aplicables: aplic, presentes,
+        variables: v, problemas: probs, principal: top ? top.codigo : null, alerta,
+        diagnostico_en: ((alerta ? [alerta.en] : []).concat(probs.map(p => p.en))).join(' | ') || 'No issues found.',
+      };
+    }
+    return { evaluar, version: datos.version };
+  }
+
+  const api = { crear, variables };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.MotorTitulos = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>const DATOS = {"version":"v2 (reglas depuradas, pesos calibrados)","pesos":{"separadores":2,"repeticion":20,"longitud":3,"especiales":15,"mayusculas":0,"promocional":9,"autoproclamado":9,"temporalidad":7,"emocional":11,"obvio":0,"producto":6,"genero_fashion":5,"descriptores":13},"aplicabilidad":{"BEAUTY":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":1,"uso":1,"modelo":0},"CONSTRUCTION & INDUSTRY":{"genero":0,"material":1,"color":1,"medida":1,"cantidad":1,"uso":1,"modelo":1},"CPG":{"genero":0,"material":1,"color":1,"medida":1,"cantidad":1,"uso":1,"modelo":0},"ENTERTAINMENT":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":0},"FASHION":{"genero":0,"material":1,"color":1,"medida":1,"cantidad":0,"uso":0,"modelo":0},"FURNISHING & HOUSEWARE":{"genero":0,"material":1,"color":1,"medida":1,"cantidad":1,"uso":1,"modelo":0},"HEALTH":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":0},"HOME ELECTRONICS":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":1},"OTHERS":{"genero":0,"material":1,"color":1,"medida":1,"cantidad":1,"uso":1,"modelo":0},"SPORTS":{"genero":1,"material":1,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":0},"T & B":{"genero":1,"material":0,"color":1,"medida":1,"cantidad":1,"uso":0,"modelo":0},"TECHNOLOGY":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":1},"VEHICLE PARTS & ACCESSORIES":{"genero":0,"material":0,"color":1,"medida":1,"cantidad":0,"uso":1,"modelo":1}},"combinaciones":[{"elementos":["incumple_repeticion","incumple_especiales"],"lift":3.049},{"elementos":["incumple_repeticion","incumple_longitud","sin_producto"],"lift":2.986},{"elementos":["incumple_repeticion","incumple_longitud","sin_descriptores"],"lift":2.852},{"elementos":["incumple_separadores","incumple_longitud","incumple_especiales"],"lift":2.621},{"elementos":["incumple_repeticion","sin_producto"],"lift":2.58},{"elementos":["incumple_repeticion","incumple_longitud"],"lift":2.566},{"elementos":["incumple_repeticion","sin_descriptores"],"lift":2.565},{"elementos":["incumple_especiales","sin_producto"],"lift":2.324},{"elementos":["incumple_especiales","sin_descriptores"],"lift":2.159},{"elementos":["incumple_longitud","incumple_especiales"],"lift":2.118},{"elementos":["incumple_separadores","incumple_temporalidad"],"lift":2.047},{"elementos":["incumple_separadores","sin_producto","sin_descriptores"],"lift":2.046},{"elementos":["incumple_separadores","incumple_especiales"],"lift":2.033},{"elementos":["incumple_longitud","sin_producto","sin_descriptores"],"lift":1.759},{"elementos":["incumple_temporalidad","sin_descriptores"],"lift":1.679},{"elementos":["incumple_separadores","incumple_longitud","sin_descriptores"],"lift":1.659},{"elementos":["incumple_longitud","sin_producto"],"lift":1.63},{"elementos":["incumple_separadores","sin_descriptores"],"lift":1.569},{"elementos":["sin_producto","sin_descriptores"],"lift":1.553},{"elementos":["incumple_separadores","sin_producto"],"lift":1.521}]};</script>
+<script>
+(function () {
+  'use strict';
+  const motor = MotorTitulos.crear(DATOS);
+  const NV = { 'BEAUTY': 'Beauty', 'CONSTRUCTION & INDUSTRY': 'Construction & Industry', 'CPG': 'CPG', 'ENTERTAINMENT': 'Entertainment', 'FASHION': 'Fashion',
+    'FURNISHING & HOUSEWARE': 'Furnishing & Houseware', 'HEALTH': 'Health', 'HOME ELECTRONICS': 'Home Electronics', 'OTHERS': 'Others', 'SPORTS': 'Sports',
+    'T & B': 'T & B', 'TECHNOLOGY': 'Technology', 'VEHICLE PARTS & ACCESSORIES': 'Vehicle Parts & Accessories' };
+  const T = {
+    es: { titulo: 'Diagnóstico de títulos de producto', subtitulo: 'Puntuación de calidad de 0 a 100 y acciones para mejorar un título de producto en inglés antes de publicarlo.',
+      lbl_titulo: 'Título en inglés', ayuda_titulo: 'Escriba el título tal como lo publicaría.', caracteres: 'caracteres', lim: 'límite recomendado: 59',
+      lbl_vertical: 'Tipo de categoría', ayuda_vertical: 'Define qué atributos se esperan en el título.', elegir: 'Elija una opción', lbl_producto: 'Tipo de producto, en inglés', ph_prod: 'Por ejemplo «dress», «air fryer» o «brake pads»',
+      ayuda_producto: 'Se usa para comprobar que el título nombra el producto.', btn_evaluar: 'Evaluar', btn_limpiar: 'Limpiar',
+      err_titulo: 'Escriba un título primero.', err_vert: 'Elija el tipo de categoría.', err_prod: 'Indique el tipo de producto.', de_100: 'de 100',
+      h_ejemplos: 'Ejemplos', ayuda_ejemplos: 'Cargue un ejemplo para ver cómo funciona. Cada uno tiene una versión con problemas y una corregida.', leyenda_ejemplos: 'Borde rojo: título con problemas. Borde verde: título corregido.',
+      pie: 'Prototipo académico desarrollado en un trabajo final de Maestría en Ingeniería de Sistemas y Computación (Universidad Nacional de Colombia). No es una herramienta oficial de ningún marketplace. El título se evalúa en su navegador y no se envía a ningún servidor.',
+      alta: 'Calidad alta', media: 'Calidad media', baja: 'Calidad baja', tras: 'Si corrige el problema principal: ',
+      grupos: { formato: 'Formato', contenido: 'Contenido', estructura: 'Estructura', descriptores: 'Descriptores' },
+      h_accionables: 'Qué corregir, en orden de prioridad', h_cumple: 'Lo que el título ya cumple', sin_problemas: 'No se encontraron problemas.',
+      tipos: { defect: 'Defecto', missing: 'Falta información', improvement: 'Mejora', advisory: 'Aviso' }, puntos: 'puntos',
+      reglas: { separadores: 'Sin separadores', repeticion: 'Sin palabras repetidas', longitud: 'Menos de 59 caracteres', especiales: 'Sin caracteres especiales',
+        mayusculas: 'Sin mayúsculas sostenidas', promocional: 'Sin lenguaje promocional', autoproclamado: 'Sin autoelogio', temporalidad: 'Sin referencias vagas al tiempo',
+        emocional: 'Sin términos subjetivos', obvio: 'Sin descriptores obvios', producto: 'Nombra el producto', genero: 'Indica el público' },
+      desc: { genero: 'Público', material: 'Material', color: 'Color', medida: 'Medida', cantidad: 'Cantidad', uso: 'Uso o compatibilidad', modelo: 'Modelo' },
+      como_funciona: 'Cómo funciona',
+      metodo: '<p>La puntuación es la suma de los puntos de un conjunto de reglas explícitas sobre el formato, el contenido, la estructura y los descriptores del título, normalizada sobre el máximo del vertical (100 en Fashion y 95 en los demás). Los pesos se calibraron con una calificación de calidad validada contra evaluadores humanos; la puntuación no predice el CTR.</p><p>Cada acción indica cuántos puntos recuperaría el título al corregirla. Los avisos no cambian la puntuación. La alerta de prioridad aparece cuando el título combina defectos asociados a una calificación baja.</p><p>Limitaciones: las reglas usan léxicos en inglés; la regla de producto compara el título con el tipo de producto indicado y puede no reconocer sinónimos; la marca no se evalúa.</p>' },
+    en: { titulo: 'Product title diagnosis', subtitulo: 'Quality score from 0 to 100 and actions to improve an English product title before publishing it.',
+      lbl_titulo: 'Title in English', ayuda_titulo: 'Write the title as you would publish it.', caracteres: 'characters', lim: 'recommended limit: 59',
+      lbl_vertical: 'Category type', ayuda_vertical: 'Defines which attributes are expected in the title.', elegir: 'Choose an option', lbl_producto: 'Product type, in English', ph_prod: 'For example "dress", "air fryer" or "brake pads"',
+      ayuda_producto: 'Used to check that the title names the product.', btn_evaluar: 'Evaluate', btn_limpiar: 'Clear',
+      err_titulo: 'Enter a title first.', err_vert: 'Choose the category type.', err_prod: 'Enter the product type.', de_100: 'out of 100',
+      h_ejemplos: 'Examples', ayuda_ejemplos: 'Load an example to see how it works. Each one has a version with issues and a corrected one.', leyenda_ejemplos: 'Red border: title with issues. Green border: corrected title.',
+      pie: 'Academic prototype developed in a master\'s thesis in Systems and Computing Engineering (Universidad Nacional de Colombia). It is not an official tool of any marketplace. The title is evaluated in your browser and is not sent to any server.',
+      alta: 'High quality', media: 'Medium quality', baja: 'Low quality', tras: 'If you fix the main issue: ',
+      grupos: { formato: 'Format', contenido: 'Content', estructura: 'Structure', descriptores: 'Attributes' },
+      h_accionables: 'What to fix, in order of priority', h_cumple: 'What the title already does well', sin_problemas: 'No issues found.',
+      tipos: { defect: 'Defect', missing: 'Missing info', improvement: 'Improvement', advisory: 'Advisory' }, puntos: 'points',
+      reglas: { separadores: 'No separators', repeticion: 'No repeated words', longitud: 'Under 59 characters', especiales: 'No special characters',
+        mayusculas: 'No all-caps words', promocional: 'No promotional language', autoproclamado: 'No self-praise', temporalidad: 'No vague time references',
+        emocional: 'No subjective terms', obvio: 'No obvious descriptors', producto: 'Names the product', genero: 'States the audience' },
+      desc: { genero: 'Audience', material: 'Material', color: 'Color', medida: 'Size', cantidad: 'Quantity', uso: 'Use or compatibility', modelo: 'Model' },
+      como_funciona: 'How it works',
+      metodo: '<p>The score adds up the points of a set of explicit rules on the format, content, structure and attributes of the title, normalized by the maximum of the vertical (100 in Fashion and 95 elsewhere). The weights were calibrated with a quality rating validated against human raters; the score does not predict CTR.</p><p>Each action shows how many points the title would recover by fixing it. Advisories do not change the score. The priority alert appears when the title combines defects associated with a low rating.</p><p>Limitations: the rules use English lexicons; the product rule compares the title with the product type you enter and may miss synonyms; the brand is not assessed.</p>' } };
+  const EJEMPLOS = [{"es": "Vestido", "en": "Dress", "ok": false, "vertical": "FASHION", "producto": "dress", "titulo": "New Fashion Womens Dress Summer Dress Beautiful Elegant Party Dress"}, {"es": "Vestido", "en": "Dress", "ok": true, "vertical": "FASHION", "producto": "dress", "titulo": "Midi dress linen sleeveless for women"}, {"es": "Tenis", "en": "Sneakers", "ok": false, "vertical": "FASHION", "producto": "sneakers", "titulo": "Sneakers leather white"}, {"es": "Tenis", "en": "Sneakers", "ok": true, "vertical": "FASHION", "producto": "sneakers", "titulo": "Sneakers leather white for men"}, {"es": "Audífonos", "en": "Earbuds", "ok": false, "vertical": "TECHNOLOGY", "producto": "earbuds", "titulo": "Wireless Earbuds Bluetooth Earbuds Earphones Headphones, Best Quality!!"}, {"es": "Audífonos", "en": "Earbuds", "ok": true, "vertical": "TECHNOLOGY", "producto": "earbuds", "titulo": "Wireless earbuds Bluetooth 5.3 with charging case black"}, {"es": "Freidora de aire", "en": "Air fryer", "ok": false, "vertical": "HOME ELECTRONICS", "producto": "air fryer", "titulo": "5L 1500W Digital Touch Screen Black Oil Free"}, {"es": "Freidora de aire", "en": "Air fryer", "ok": true, "vertical": "HOME ELECTRONICS", "producto": "air fryer", "titulo": "Air fryer 5L 1500W digital touch screen black"}, {"es": "Set de cuchillos", "en": "Knife set", "ok": false, "vertical": "FURNISHING & HOUSEWARE", "producto": "knife set", "titulo": "Hot Sale Cheap Kitchen Knife Set Stainless Steel Knife Set 15 Pieces Kitchen Knives With Block"}, {"es": "Set de cuchillos", "en": "Knife set", "ok": true, "vertical": "FURNISHING & HOUSEWARE", "producto": "knife set", "titulo": "Knife set stainless steel 15 pieces with wooden block"}, {"es": "Pastillas de freno", "en": "Brake pads", "ok": false, "vertical": "VEHICLE PARTS & ACCESSORIES", "producto": "brake pads", "titulo": "Brake Pads - Front - Ceramic / Toyota Corolla - Premium Quality"}, {"es": "Pastillas de freno", "en": "Brake pads", "ok": true, "vertical": "VEHICLE PARTS & ACCESSORIES", "producto": "brake pads", "titulo": "Brake pads front ceramic for Toyota Corolla 2014-2019"}, {"es": "Sérum facial", "en": "Face serum", "ok": false, "vertical": "BEAUTY", "producto": "serum", "titulo": "Serum Vitamin C Face Serum Anti Aging Amazing Results ***"}, {"es": "Sérum facial", "en": "Face serum", "ok": true, "vertical": "BEAUTY", "producto": "serum", "titulo": "Vitamin C serum for face 30ml"}, {"es": "Bloques de construcción", "en": "Building blocks", "ok": false, "vertical": "T & B", "producto": "building blocks", "titulo": "Cute Toy For Kids Best Gift 2025 Trendy"}, {"es": "Bloques de construcción", "en": "Building blocks", "ok": true, "vertical": "T & B", "producto": "building blocks", "titulo": "Building blocks set 500 pcs for kids"}, {"es": "Rodillera", "en": "Knee brace", "ok": false, "vertical": "HEALTH", "producto": "knee brace", "titulo": "Adjustable knee brace"}, {"es": "Rodillera", "en": "Knee brace", "ok": true, "vertical": "HEALTH", "producto": "knee brace", "titulo": "Knee brace adjustable for sports injuries black"}];
+  let lang = 'es', ultimo = null;
+  const $ = id => document.getElementById(id);
+  const tituloEl = $('titulo'), vertEl = $('vertical'), prodEl = $('producto');
+  const fmt = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const VERTS = Object.keys(DATOS.aplicabilidad).sort((a, b) => NV[a].localeCompare(NV[b]));
+
+  function aplicarIdioma() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach(el => { const k = el.getAttribute('data-t'); if (typeof T[lang][k] === 'string') el.textContent = T[lang][k]; });
+    document.querySelectorAll('.idioma button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    prodEl.placeholder = T[lang].ph_prod; $('metodo').innerHTML = T[lang].metodo;
+    const v = vertEl.value;
+    vertEl.innerHTML = '<option value="">' + esc(T[lang].elegir) + '</option>' + VERTS.map(k => '<option value="' + esc(k) + '">' + esc(NV[k]) + '</option>').join('');
+    vertEl.value = v;
+    $('ejemplos').innerHTML = EJEMPLOS.map((e, i) => '<button type="button" class="ej ' + (e.ok ? 'bien' : 'mal') + '" data-i="' + i + '" title="' + esc(e.titulo) + '">' +
+      esc(e[lang]) + ' · ' + (e.ok ? (lang === 'es' ? 'corregido' : 'corrected') : (lang === 'es' ? 'con problemas' : 'with issues')) + '</button>').join('');
+    contar(); if (ultimo) pintar(ultimo);
+  }
+  function contar() {
+    const n = Array.from(tituloEl.value).length;
+    $('contador').innerHTML = '<span class="' + (n >= 59 ? 'excede' : '') + '">' + n + ' ' + T[lang].caracteres + '</span> · ' + T[lang].lim;
+  }
+  tituloEl.addEventListener('input', () => { contar(); $('error').textContent = ''; });
+  tituloEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); evaluar(); } });
+  prodEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); evaluar(); } });
+  [vertEl, prodEl].forEach(el => el.addEventListener('input', () => { $('error').textContent = ''; }));
+
+  function evaluar() {
+    const t = tituloEl.value.replace(/\s+/g, ' ').trim(), p = prodEl.value.replace(/\s+/g, ' ').trim();
+    if (!t) { $('error').textContent = T[lang].err_titulo; tituloEl.focus(); return; }
+    if (!vertEl.value) { $('error').textContent = T[lang].err_vert; vertEl.focus(); return; }
+    if (!p) { $('error').textContent = T[lang].err_prod; prodEl.focus(); return; }
+    $('error').textContent = '';
+    ultimo = motor.evaluar(t, { nombre: p, ruta: '', dominio: '', vertical: vertEl.value }); pintar(ultimo);
+  }
+  function pintar(r) {
+    const L = T[lang];
+    $('resultado').classList.remove('oculto'); $('diagnostico').classList.remove('oculto');
+    $('r-nota').textContent = fmt(r.puntuacion, 1).replace(/\.0$/, '');
+    const b = r.puntuacion >= 85 ? ['alta', 'b-alta'] : r.puntuacion >= 70 ? ['media', 'b-media'] : ['baja', 'b-baja'];
+    $('r-banda').className = 'banda ' + b[1]; $('r-banda').textContent = L[b[0]];
+    $('r-tras').textContent = r.principal ? L.tras + fmt(r.puntuacion_tras_principal, 1).replace(/\.0$/, '') : '';
+    $('r-barras').innerHTML = ['formato', 'contenido', 'estructura', 'descriptores'].filter(g => r.maximos[g] > 0).map(g => {
+      const v = r.componentes[g], m = r.maximos[g];
+      return '<div class="barra"><div class="et"><span>' + L.grupos[g] + '</span><span>' + fmt(v, 1).replace(/\.0$/, '') + ' / ' + m + '</span></div>' +
+        '<div class="fondo"><div class="lleno" style="width:' + (100 * v / m).toFixed(1) + '%"></div></div></div>';
+    }).join('');
+    $('r-alerta').innerHTML = r.alerta ? '<div class="alerta">' + esc(lang === 'es' ? r.alerta.es : r.alerta.en) +
+      '<div class="es">' + esc(lang === 'es' ? r.alerta.en : r.alerta.es) + '</div></div>' : '';
+    $('r-problemas').innerHTML = r.problemas.length ? r.problemas.map(p =>
+      '<div class="prob"><span class="tipo t-' + p.tipo + '">' + L.tipos[p.tipo] + '</span><div class="msg"><div class="en">' + esc(p.en) +
+      '</div><div class="es">' + esc(p.es) + '</div></div><div class="pts">' + (p.puntos > 0 ? '+' + fmt(p.puntos, 1) + '<small>' + L.puntos + '</small>' : '') + '</div></div>').join('')
+      : '<p class="ok">' + L.sin_problemas + '</p>';
+    const v = r.variables, chips = [];
+    Object.keys(L.reglas).forEach(k => {
+      if (k === 'producto') { if (v.tiene.producto) chips.push(['si', L.reglas.producto]); return; }
+      if (k === 'genero') { if (String(r.vertical).toUpperCase() === 'FASHION' && v.tiene.genero) chips.push(['si', L.reglas.genero]); return; }
+      if (k === 'mayusculas') return;
+      if (!v.inc[k]) chips.push(['si', L.reglas[k]]);
+    });
+    r.presentes.forEach(k => chips.push(['si', L.desc[k]]));
+    $('r-cumple').innerHTML = chips.map(c => '<span class="chip ' + c[0] + '">' + esc(c[1]) + '</span>').join('');
+  }
+  $('evaluar').addEventListener('click', evaluar);
+  $('ejemplos').addEventListener('click', e => {
+    const b = e.target.closest('.ej'); if (!b) return;
+    const x = EJEMPLOS[+b.dataset.i];
+    tituloEl.value = x.titulo; vertEl.value = x.vertical; prodEl.value = x.producto; contar(); evaluar();
+    $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('limpiar').addEventListener('click', () => {
+    tituloEl.value = ''; vertEl.value = ''; prodEl.value = ''; ultimo = null; contar(); $('error').textContent = '';
+    $('resultado').classList.add('oculto'); $('diagnostico').classList.add('oculto'); tituloEl.focus();
+  });
+  document.querySelectorAll('.idioma button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; aplicarIdioma(); }));
+  aplicarIdioma();
+})();
+</script>
+</body>
+</html>
